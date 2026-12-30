@@ -5,3 +5,37 @@
 .modelHub{max-width:1250px;margin:26px auto 60px}.modelHeader{display:flex;justify-content:space-between;align-items:center;gap:20px}.modelHeader h2{margin-bottom:8px}.modelHeader p{color:#627680}.activeModel{display:flex;align-items:center;gap:18px;background:#eaf4f0;border:1px solid #cbe3d9;border-radius:12px;padding:18px 22px;margin:20px 0}.activeModel strong{display:block;margin-top:5px}.activeModel>span:last-child{margin-left:auto;font-size:13px}.modelDot{background:#20816a;width:10px;height:10px;border-radius:50%}.modelLayout{display:grid;grid-template-columns:225px minmax(0,1fr);gap:24px}.providerList{padding:20px 10px;background:#fff;border:1px solid #e0e7e9;border-radius:12px;align-self:start}.providerList h3{font-size:13px;padding:0 12px;color:#74858d}.providerList button{display:block;text-align:left;width:100%;border:0;margin:4px 0}.providerList button.selected{background:#eaf4f0;color:#12644f}.providerList button small{float:right}.providerList em{display:block;font-style:normal;font-size:11px;color:#76868d;margin-top:7px}.modelSearch{width:100%;margin-bottom:16px}.modelCards{display:grid;gap:16px}.modelCardTitle{display:flex;align-items:center;justify-content:space-between;gap:12px}.modelCard h3{margin:6px 0 12px}.modelEndpoint{font-size:13px;color:#687e87;margin:12px 0;overflow-wrap:anywhere}.modelTags{display:flex;gap:8px;flex-wrap:wrap}.modelTags span{font-size:12px;background:#f1f5f6;padding:5px 8px;border-radius:5px}.modelCard .settingsActions{margin-bottom:0}.modelEditor{margin:24px 0 0 auto;max-width:960px}.parameterGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.modelNotice{background:#edf5f2;padding:14px 18px;border-radius:9px;margin:12px 0}.modelNotice button{margin-left:10px}@media(max-width:1000px){.modelLayout{grid-template-columns:1fr}.providerList{display:flex;flex-wrap:wrap;gap:6px}.providerList button{width:auto}.providerList h3{width:100%}.activeModel{flex-wrap:wrap}}@media(max-width:650px){.parameterGrid{grid-template-columns:1fr}.modelHeader{flex-wrap:wrap}}
 
 .serverModelList{display:flex;flex-wrap:wrap;gap:8px;max-height:260px;overflow:auto;margin:12px 0}.serverModelList button{overflow-wrap:anywhere;max-width:100%}
+
+.phonePanel{margin-top:18px;padding:16px 20px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.phoneHeading,.phoneActions,.cloudNotice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.phoneHeading strong{font-size:15px}
+.phonePanel button{padding:6px 12px;font-size:13px}
+.phoneHeading button{margin-left:auto}
+.schemeOptions,.phoneFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.schemeOptions label{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:4px 9px;padding:10px 14px;border:1px solid #dce3e6;border-radius:10px;cursor:pointer}
+.schemeOptions label.selected{background:#edf7f3;border-color:#529986}
+.schemeOptions label:has(input:disabled){cursor:default}
+.schemeOptions input{accent-color:#176f5c;margin:0}
+.schemeOptions span{font-size:12px;color:#906c17}
+.schemeOptions span.ready{color:#176f5c}
+.schemeOptions small{grid-column:2/-1}
+.phonePanel small,.phoneControls p{color:#5f727c}
+.phonePanel summary{cursor:pointer;font-weight:600}
+.phonePanel details{border-top:1px solid #e6eced;padding-top:12px;margin-top:12px}
+.phonePanel p{margin:10px 0 0}
+.phonePanel .phoneWarning{color:#a13c2d}
+.cloudNotice{padding:9px 12px;background:#fff6df;border-radius:8px;color:#765211}
+.cloudNotice span:first-child{flex:1 1 320px}
+.cloudNotice [role=status]{flex-basis:100%}
+.phoneFields{grid-template-columns:minmax(160px,1fr) 2fr}
+.phoneFields input{min-width:0;width:100%}
+.phoneComparison small{display:block;margin:8px 0}
+.comparisonScroll{overflow:auto}
+.phoneComparison table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+.phoneComparison th,.phoneComparison td{padding:6px 12px;border-bottom:1px solid #edf1f2}
+.phoneComparison thead{background:#edf5f2}
+.phoneComparison tbody th{font-weight:400;color:#5f727c}
+.phoneComparison td button{padding:0;border:0;color:#176f5c}
+@media(max-width:950px){.schemeOptions,.phoneFields{grid-template-columns:1fr}.phonePanel{padding:14px}.phoneHeading small{order:3;flex-basis:100%}}
+.phonePanel+.start{margin-top:32px}
+@media(max-height:850px){.phonePanel+.start .composer{margin-top:16px}.phonePanel+.start .composer textarea{min-height:90px}}

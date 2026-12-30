@@ -16,6 +16,10 @@ services:
       HARDWARE_URL: http://host.docker.internal:8767
       HARDWARE_KEY_FILE: /run/secrets/hardware_key
       VOICE_MODELS_DIR: /models
+      DASHSCOPE_WORKSPACE: ${DASHSCOPE_WORKSPACE:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      QWEN_LIVE_API_KEY_FILE: /data/qwen-live-key.txt
+      QWEN_LIVE_VOICE: ${QWEN_LIVE_VOICE:-zhixia}
     volumes:
       - ./local-data/agent:/data
       - ./docs/speech-evaluation/models:/models:ro

@@ -14,7 +14,7 @@
 | 工具 | 文档列表/读取、笔记保存、电话状态/拨号/接听/挂断 |
 | 硬件 | Windows 原生 8767，Bearer 鉴权、任务拥有权、操作日志与执行 ID 去重 |
 | 语音 | CPU SenseVoice + Matcha/Vocos，按键录音或上传短 WAV，转写确认后提交、回复分段合成播放 |
-| 实时电话 | 独立电话会话控制器，双向 PCM 帧、能量分句、ASR/LLM/TTS 轮次、打断及挂断 |
+| 实时电话 | 共用 SIM7600 通话控制，默认按轮次运行，支持切换到 [Qwen Audio Live 全双工](qwen-audio-live.md) |
 | LLM | Kimi Coding `/coding/v1/chat/completions`，`kimi-k2.6`，`thinking: {type: disabled}` |
 
 模型实现 `async decide(task, tools) -> Action`。执行器与具体 API 分离；旧 Provider
