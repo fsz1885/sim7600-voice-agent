@@ -3,6 +3,8 @@ import json
 import time
 import uuid
 
+from . import voice_providers
+from .duplex_types import LiveError
 from .state import Action
 
 
@@ -55,6 +57,7 @@ class Engine:
                 )
 
     async def run(self, task_id):
+        prepared = None
         deadline, failures = time.monotonic() + 300, 0
         try:
             for _ in range(self.max_steps):
@@ -109,6 +112,19 @@ class Engine:
                     task["status"] = "waiting_approval"
                     self.store.save(task, "approval_required", task["pending"])
                     return
+                # Validate the voice connection after approval, before any AT side effect.
+                provider_id = task.get("voice_provider", voice_providers.DEFAULT)
+                if (
+                    self.phone is not None
+                    and action.tool in {"phone.dial", "phone.answer"}
+                    and provider_id != voice_providers.DEFAULT
+                ):
+                    # Consume a one-off approval even if setup fails or is cancelled.
+                    self.store.save(task, "phone_preparing", {"voice_provider": provider_id})
+                    prepared = voice_providers.PROVIDERS[provider_id].factory()
+                    await voice_providers.prepare(
+                        prepared, task["goal"], incoming=action.tool == "phone.answer"
+                    )
                 execution = {
                     "id": uuid.uuid4().hex,
                     "tool": action.tool,
@@ -150,13 +166,31 @@ class Engine:
                 ):
                     try:
                         self.phone.start(
-                            args.get("number", ""), task["goal"], task_id=task_id, attached=True
+                            args.get("number", ""),
+                            task["goal"],
+                            task_id=task_id,
+                            attached=True,
+                            **({"prepared": prepared} if prepared is not None else {}),
                         )
+                        prepared = None  # Ownership transferred to the call controller.
                     except Exception:
                         await self.tools.execute("phone.hangup", {}, task_id, uuid.uuid4().hex)
                         raise RuntimeError("语音会话启动失败，已请求释放电话") from None
                     # The phone controller now owns task state and conversation turns.
                     return
+                if execution["status"] == "unknown" and action.tool in {
+                    "phone.dial",
+                    "phone.answer",
+                }:
+                    # A lost response can leave a connected call without a media
+                    # watchdog. The hardware service checks the owner atomically.
+                    try:
+                        await self.tools.execute("phone.hangup", {}, task_id, uuid.uuid4().hex)
+                        self.store.save(task, "phone_released")
+                    except Exception:
+                        self.store.save(
+                            task, "phone_cleanup_failed", {"message": "请检查电话是否已挂断"}
+                        )
                 if failures >= 2 or execution["status"] == "unknown":
                     raise RuntimeError("工具失败或结果未知，任务已暂停，需核实")
             raise RuntimeError("达到单次执行步数上限，任务已暂停")
@@ -168,10 +202,14 @@ class Engine:
             # Provider errors are deliberately sanitized in the adapter.
             message = (
                 str(exc)
-                if type(exc).__name__ in {"ProviderError", "RuntimeError"}
+                if isinstance(exc, LiveError)
+                or type(exc).__name__ in {"ProviderError", "RuntimeError"}
                 else type(exc).__name__
             )
             self.store.save(task, "error", {"message": message})
+        finally:
+            if prepared is not None:
+                await voice_providers.close_provider(prepared)
 
     async def shutdown(self):
         for task_id, job in list(self.jobs.items()):

@@ -94,3 +94,5 @@ typing-inspection==0.4.4
     #   pydantic
 uvicorn==0.52.4
     # via sim7600-voice-agent (pyproject.toml)
+websockets==16.0
+    # via sim7600-voice-agent (pyproject.toml)

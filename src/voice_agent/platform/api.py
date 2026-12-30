@@ -11,11 +11,13 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..diagnostics import DiagnosticQuery
 from ..providers import ProviderError
 from ..speech import LocalSpeech
+from . import voice_providers
+from .duplex_types import LiveError
 from .engine import Engine
 from .model import KimiAgentModel
 from .phone import PhoneController
@@ -24,8 +26,17 @@ from .state import Store
 from .tools import Tools
 
 
-class CreateTask(BaseModel):
+class VoiceSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    voice_provider: str = voice_providers.DEFAULT
+
+    @field_validator("voice_provider")
+    @classmethod
+    def validate_voice(cls, value):
+        return voice_providers.validate_provider(value)
+
+
+class CreateTask(VoiceSelection):
     goal: str = Field(min_length=1, max_length=5000)
     allowed_numbers: list[str] = Field(default_factory=list, max_length=10)
 
@@ -40,7 +51,7 @@ class Approval(BaseModel):
     approve: bool
 
 
-class PhoneStart(BaseModel):
+class PhoneStart(VoiceSelection):
     number: str = Field(pattern=r"^\+?[0-9]{3,20}$")
     goal: str = Field(min_length=1, max_length=2000)
     seconds: int = Field(default=120, ge=15, le=180)
@@ -337,9 +348,33 @@ def create_app(root=None, model=None, tools=None, speech=None):
     @app.get("/api/tasks")
     async def tasks():
         return [
-            {k: task[k] for k in ("id", "goal", "status", "updated_at", "steps")}
+            {
+                **{k: task[k] for k in ("id", "goal", "status", "updated_at", "steps")},
+                "voice_provider": task.get("voice_provider", voice_providers.DEFAULT),
+            }
             for task in store.list()
         ]
+
+    @app.get("/api/phone/providers")
+    async def phone_providers():
+        return voice_providers.public_providers()
+
+    @app.post("/api/phone/providers/{provider_id}/test")
+    async def test_voice_connection(provider_id: str):
+        spec = voice_providers.PROVIDERS.get(provider_id)
+        if spec is None:
+            raise HTTPException(404, "该方案没有全双工连接测试")
+        idle()
+        async with config_test:
+            try:
+                provider = spec.factory()
+                try:
+                    await voice_providers.prepare(provider, "连接测试，无需发言。")
+                finally:
+                    await voice_providers.close_provider(provider)
+            except LiveError as exc:
+                return {"ok": False, "message": str(exc)}
+            return {"ok": True, "message": "全双工会话已建立并关闭，未拨号或发送通话音频。"}
 
     @app.get("/api/phone")
     async def phone_status():
@@ -348,8 +383,10 @@ def create_app(root=None, model=None, tools=None, speech=None):
     @app.post("/api/phone/start")
     async def phone_start(body: PhoneStart):
         try:
-            return phone.start(body.number, body.goal, body.seconds)
-        except ValueError as exc:
+            return phone.start(
+                body.number, body.goal, body.seconds, voice_provider=body.voice_provider
+            )
+        except (ValueError, LiveError) as exc:
             raise HTTPException(409, str(exc)) from None
 
     @app.post("/api/phone/stop")
@@ -372,7 +409,9 @@ def create_app(root=None, model=None, tools=None, speech=None):
             not re.fullmatch(r"\+?[0-9]{3,20}", n) for n in body.allowed_numbers
         ):
             raise HTTPException(422, "目标为空或号码格式无效")
-        task = store.create(body.goal.strip(), body.allowed_numbers)
+        task = store.create(
+            body.goal.strip(), body.allowed_numbers, voice_provider=body.voice_provider
+        )
         engine.start(task["id"])
         return get(task["id"])
 

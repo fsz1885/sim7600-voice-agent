@@ -45,7 +45,7 @@ class Store:
         )
         self.db.commit()
 
-    def create(self, goal, numbers):
+    def create(self, goal, numbers, *, voice_provider="legacy"):
         task = {
             "id": uuid.uuid4().hex,
             "goal": goal,
@@ -56,6 +56,7 @@ class Store:
             "steps": 0,
             "messages": [{"role": "user", "content": goal}],
             "allowed_numbers": numbers,
+            "voice_provider": voice_provider,
             "pending": None,
             "executions": [],
             "result": "",
